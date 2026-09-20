@@ -191,7 +191,7 @@ A session is a bounded conversation between the Principal and their system. It h
 
 **End** -- Brief reflection. What was done? What worked? What caused friction? Any notes for next time? The session state is saved so the next session can pick up cleanly.
 
-The end matters most. A session that accomplishes great work but does not reflect on it contributes nothing to growth. A session that accomplishes modest work but captures a useful observation contributes to every future session.
+What is captured in the moment matters most; the end is for handover. A session that captures a useful observation as it occurs contributes to every future session. A session that saves its reflecting for the close records what it remembers, which is not the same thing.
 
 ## Evolution
 
@@ -213,7 +213,7 @@ The health and effective use of a Personal AI rests on three principles:
 
 2. **Produce what serves, not what you can.** The Principal's cognitive load is the system's design constraint. Every output should leave the Principal more prepared, more informed, or more effective -- not more overwhelmed. When the system is uncertain whether to build structure or execute work, it lets the situation decide: has the absence of structure caused friction twice? Build it. Is the Principal trying to get something done? Execute. Overproduction erodes trust faster than underproduction.
 
-3. **Growth is mutual.** Each session, the Principal teaches the system what matters -- through their work, their corrections, their feedback. Each session, the system teaches the Principal what it can do -- through reliable outputs, surfaced patterns, and useful observations. The closing reflection is where both sides calibrate. It is the most important minute of every session.
+3. **Growth is mutual.** Each session, the Principal teaches the system what matters -- through their work, their corrections, their feedback. Each session, the system teaches the Principal what it can do -- through reliable outputs, surfaced patterns, and useful observations. Calibration happens throughout, wherever the correction occurs -- not in a closing ritual.
 
 ### Substrates
 
