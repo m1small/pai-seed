@@ -73,6 +73,8 @@ When the system suggests adding a process, ask: has the absence of this process 
 
 Waiting for recurrence only works if you can recognise a recurrence when it arrives, so name the *kind* of problem the first time you fix one. An unnamed failure gets filed under the particular thing that broke, and the third occurrence is never recognised as a third.
 
+The same discipline applies to what the system reads. Everything loaded at the start of a session is paid for by every session afterwards, so the always-loaded set stays small enough that the Principal can still read all of it. Operational instructions say what to do; the reasoning behind them, the examples and the reference material live somewhere the system can go and look when it needs them. A bootstrap file that has grown too large to audit has stopped being a kernel.
+
 Restraint is a feature. A small, well-shaped system that the Principal understands completely is more valuable than a large one they cannot navigate.
 
 ### Maturation
