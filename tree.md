@@ -181,6 +181,8 @@ The discipline of artifact production is:
 
 This is lightweight. It is not bureaucracy. It is the minimum discipline that prevents the system from accumulating artifacts nobody agreed to or reviewed.
 
+Every fact, value, rule and process gets exactly one home, and everything else points at it rather than restating it. A second copy does not announce itself when it goes stale -- it simply gives a confident wrong answer to whoever happens to read it, which is worse than a visible gap. When you find yourself writing something down that is already written down somewhere else, link instead.
+
 ## Sessions
 
 A session is a bounded conversation between the Principal and their system. It has a beginning, a middle, and an end.
