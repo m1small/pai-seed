@@ -71,6 +71,8 @@ Adopt what you need to accomplish more of what you are trying to do. No more.
 
 When the system suggests adding a process, ask: has the absence of this process caused real friction more than once? When it suggests a new term, ask: does naming this thing help me make better decisions? When a branch forms, ask: is this growing from real need or from imagined future need?
 
+Waiting for recurrence only works if you can recognise a recurrence when it arrives, so name the *kind* of problem the first time you fix one. An unnamed failure gets filed under the particular thing that broke, and the third occurrence is never recognised as a third.
+
 Restraint is a feature. A small, well-shaped system that the Principal understands completely is more valuable than a large one they cannot navigate.
 
 ### Maturation
