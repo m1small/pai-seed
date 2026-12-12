@@ -32,7 +32,7 @@ Run the OAuth authorization flow:
 
 Create a Google Sheet with 3 tabs:
 - **Identities** -- Columns per `schemas/relationship-schema.md` Identity entity.
-- **Exchanges** -- Columns per Exchange entity. [Import] column for Name via VLOOKUP.
+- **Exchanges** -- Columns per Exchange entity, in schema order (A-E). [Import] column for Name via VLOOKUP follows them, at F.
 - **Enrichment** -- Columns per Enrichment Log Entry entity.
 
 Add [Import] formula crosswires:

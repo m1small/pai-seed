@@ -27,7 +27,7 @@ The canonical record for a person in the Principal's relationship graph.
 | 13 | other_profiles | list | no | Non-LinkedIn profile URLs/handles. Semicolon-delimited. |
 | 14 | notes | text | no | Free-form notes about this person. |
 
-**Sheet-only [Import] columns** (formula crosswires from Exchanges tab):
+**Sheet-only [Import] columns** (formula crosswires from Exchanges tab; they follow the 14 fields, at columns O-Q):
 - last_exchange_date [Import] -- Most recent Exchange date.
 - last_exchange_channel [Import] -- Most recent Exchange channel.
 - last_exchange_context [Import] -- Most recent Exchange summary.
@@ -44,7 +44,7 @@ A communication event between the Principal and a contact.
 | 4 | direction | enum | yes | inbound, outbound, mutual. |
 | 5 | context | text | yes | What happened. Brief summary. |
 
-**Sheet-only [Import] columns** (formula crosswires from Identities tab):
+**Sheet-only [Import] columns** (formula crosswires from Identities tab; they follow the 5 fields, at column F):
 - Name [Import] -- VLOOKUP from Identities.
 
 ### Enrichment Log Entry

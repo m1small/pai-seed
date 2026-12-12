@@ -126,9 +126,10 @@ TABS = {
 
 # Formula layout: the expected formula for each [Import] column. Positions follow
 # schemas/relationship-schema.md: the 14 Identity fields occupy A-N and the three
-# [Import] columns follow at O-Q; an Exchanges tab is person_id, Name [Import],
-# date, channel, direction, context. Change a position here only after changing
-# the Sheet, and run `verify` after.
+# [Import] columns follow at O-Q; the 5 Exchange fields (person_id, date, channel,
+# direction, context) occupy A-E and Name [Import] follows at F. The selftest
+# checks these positions against the schema. Change a position here only after
+# changing the Sheet and the schema, and run `verify` after.
 # formula_type: "vlookup" (default) or "sortn" (sort-independent, for most-recent lookups)
 FORMULA_LAYOUT = {
     "identities": {
@@ -136,24 +137,24 @@ FORMULA_LAYOUT = {
             "col_letter": "O", "col_index": 15,
             "formula_type": "sortn",
             "source_tab": "Exchanges", "source_field": "date",
-            "filter_range": "$C:$C", "sort_col": 1, "result_col": 1,
+            "filter_range": "$B:$B", "sort_col": 1, "result_col": 1,
         },
         "last_exchange_channel [Import]": {
             "col_letter": "P", "col_index": 16,
             "formula_type": "sortn",
             "source_tab": "Exchanges", "source_field": "channel",
-            "filter_range": "$C:$D", "sort_col": 1, "result_col": 2,
+            "filter_range": "$B:$C", "sort_col": 1, "result_col": 2,
         },
         "last_exchange_context [Import]": {
             "col_letter": "Q", "col_index": 17,
             "formula_type": "sortn",
             "source_tab": "Exchanges", "source_field": "context",
-            "filter_range": "$C:$F", "sort_col": 1, "result_col": 4,
+            "filter_range": "$B:$E", "sort_col": 1, "result_col": 4,
         },
     },
     "exchanges": {
         "Name [Import]": {
-            "col_letter": "B", "col_index": 2,
+            "col_letter": "F", "col_index": 6,
             "source_tab": "Identities", "source_col_index": 2,
             "source_range": "$A:$Q", "source_field": "name",
         },
@@ -195,8 +196,17 @@ def get_token():
               "credentials there (plans/plan-google-workspace.md) or set PAI_CREDENTIALS_FILE.",
               file=sys.stderr)
         sys.exit(2)
-    with open(CREDENTIALS_FILE) as f:
-        return json.load(f)["access_token"]
+    try:
+        with open(CREDENTIALS_FILE) as f:
+            token = json.load(f)["access_token"]
+    except (ValueError, KeyError, TypeError):
+        token = None
+    if not token:
+        print(f"CONFIG: {CREDENTIALS_FILE} is not a credentials file with an access_token. "
+              "Provision OAuth credentials there (plans/plan-google-workspace.md) or set "
+              "PAI_CREDENTIALS_FILE.", file=sys.stderr)
+        sys.exit(2)
+    return token
 
 
 def refresh_token():
@@ -689,6 +699,24 @@ def selftest():
         ck("first [Import] column sits right after the authored fields",
            spec_o["col_index"] == len(fields) + 1)
 
+        # The Exchange layout follows the schema too: the authored fields come first,
+        # Name [Import] follows them, and each most-recent lookup reads the column
+        # its source field occupies on a schema-built Exchanges tab.
+        xblock = text.split("### Exchange", 1)[1].split("### ", 1)[0]
+        xfields = [ln.split("|")[2].strip() for ln in xblock.splitlines()
+                   if ln.startswith("|") and ln.split("|")[1].strip().isdigit()]
+        name_spec = FORMULA_LAYOUT["exchanges"]["Name [Import]"]
+        ck("Name [Import] sits right after the authored exchange fields",
+           name_spec["col_index"] == len(xfields) + 1
+           and name_spec["col_letter"] == chr(ord("A") + len(xfields)))
+        for col, spec in FORMULA_LAYOUT["identities"].items():
+            first = ord(spec["filter_range"].split(":")[0].strip("$")) - ord("A")
+            at = dict(enumerate(xfields))
+            ck(f"{col} sorts on the schema's date column",
+               at.get(first + spec["sort_col"] - 1) == "date")
+            ck(f"{col} returns the schema's {spec['source_field']} column",
+               at.get(first + spec["result_col"] - 1) == spec["source_field"])
+
     # Export fixture: [Import] column dropped, short row padded, authored data kept
     fixture = [
         ["person_id", "name", "last_exchange_date [Import]", "notes"],
@@ -731,7 +759,7 @@ def selftest():
 
     # Formulas
     ck("sortn formula text", expected_formula(spec_o) ==
-       '=IFERROR(INDEX(SORTN(FILTER(Exchanges!$C:$C,Exchanges!$A:$A=$A2),1,0,1,FALSE),1,1),"")')
+       '=IFERROR(INDEX(SORTN(FILTER(Exchanges!$B:$B,Exchanges!$A:$A=$A2),1,0,1,FALSE),1,1),"")')
     ck("vlookup formula text", expected_formula(FORMULA_LAYOUT["exchanges"]["Name [Import]"], row=5) ==
        '=IFERROR(VLOOKUP($A5,Identities!$A:$Q,2,FALSE),"")')
 
@@ -753,6 +781,63 @@ def selftest():
         ck("config file supplies the id and tab names",
            cfg["sheet_id"] == "from-file" and cfg["tabs"]["identities"] == "People"
            and cfg["tabs"]["exchanges"] == "Exchanges")
+
+    # Credentials: a file that is not JSON, or has no access token, is a CONFIG
+    # refusal (exit 2), never a traceback
+    global CREDENTIALS_FILE
+    saved_creds = CREDENTIALS_FILE
+    with tempfile.TemporaryDirectory() as tmp:
+        for label, content in (("no access token", "{}"), ("not JSON", "not json"),
+                               ("not an object", "[]")):
+            CREDENTIALS_FILE = os.path.join(tmp, "creds.json")
+            with open(CREDENTIALS_FILE, "w") as f:
+                f.write(content)
+            try:
+                get_token()
+                ck(f"credentials file with {label} is refused", False)
+            except SystemExit as e:
+                ck(f"credentials file with {label} is refused", e.code == 2)
+            except Exception:
+                ck(f"credentials file with {label} is refused", False)
+    CREDENTIALS_FILE = saved_creds
+
+    # Token refresh: the three secrets reach curl form-encoded on stdin, and neither
+    # they nor the new access token appear in any argument list. curl is replaced
+    # by a recorder, so nothing leaves this machine.
+    with tempfile.TemporaryDirectory() as tmp:
+        dummy = {"client_id": "id&x=1", "client_secret": "s=ecret&more",
+                 "refresh_token": "re/fresh+tok en"}
+        creds = os.path.join(tmp, "creds.json")
+        with open(creds, "w") as f:
+            json.dump(dummy, f)
+        fake = os.path.join(tmp, "curl")
+        with open(fake, "w") as f:
+            f.write('#!/usr/bin/env bash\n'
+                    'printf "%s\\n" "$*" >> "$FAKE_CURL_LOG.argv"\n'
+                    'cat >> "$FAKE_CURL_LOG.stdin"; printf "\\n" >> "$FAKE_CURL_LOG.stdin"\n'
+                    'case "$*" in *oauth2*) printf \'{"access_token":"new-token-value","expires_in":3599}\';;'
+                    ' *) printf 200;; esac\n')
+        os.chmod(fake, 0o755)
+        log = os.path.join(tmp, "log")
+        run = subprocess.run(
+            ["bash", REFRESH_TOOL], capture_output=True, text=True,
+            stdin=subprocess.DEVNULL, timeout=60,
+            env=dict(os.environ, PATH=tmp + os.pathsep + os.environ.get("PATH", ""),
+                     PAI_CREDENTIALS_FILE=creds, FAKE_CURL_LOG=log))
+        argv = open(log + ".argv").read() if os.path.exists(log + ".argv") else ""
+        stdin = open(log + ".stdin").read() if os.path.exists(log + ".stdin") else ""
+        ck("token refresh succeeds against the recorder", run.returncode == 0)
+        ck("no secret appears in a curl argument list",
+           bool(argv) and not any(v in argv for v in list(dummy.values()) + ["new-token-value"]))
+        sent = urllib.parse.parse_qs(stdin.splitlines()[0] if stdin else "", strict_parsing=False)
+        ck("the grant body is form-encoded",
+           all(sent.get(k) == [v] for k, v in dummy.items())
+           and sent.get("grant_type") == ["refresh_token"])
+        ck("no secret appears in the refresh output",
+           not any(v in run.stdout + run.stderr for v in list(dummy.values()) + ["new-token-value"]))
+        with open(creds) as f:
+            ck("the new access token is saved to the credentials file",
+               json.load(f).get("access_token") == "new-token-value")
 
     for label in fails:
         print("FAIL:", label)

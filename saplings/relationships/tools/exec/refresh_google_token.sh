@@ -23,39 +23,37 @@ if [[ ! -f "$CREDENTIALS_FILE" ]]; then
     exit 1
 fi
 
-# Extract required fields using python (jq not guaranteed on this system)
-extract_field() {
-    python3 -c "
+# Build the form-encoded grant body from the credentials file. The body goes to
+# curl on stdin, so no secret appears in an argument list or a shell variable.
+grant_body() {
+    python3 -c '
 import json, os, sys
-with open(os.environ['CREDENTIALS_FILE']) as f:
-    d = json.load(f)
-val = d.get(sys.argv[1], '')
-if not val:
-    sys.exit(1)
-print(val, end='')
-" "$1" 2>/dev/null
+from urllib.parse import urlencode
+path = os.environ["CREDENTIALS_FILE"]
+try:
+    with open(path) as f:
+        d = json.load(f)
+    if not isinstance(d, dict):
+        raise ValueError
+except ValueError:
+    sys.exit("ERROR: " + path + " is not a JSON credentials file")
+fields = ("client_id", "client_secret", "refresh_token")
+missing = [k for k in fields if not d.get(k)]
+if missing:
+    sys.exit("ERROR: Missing " + ", ".join(missing) + " in " + path)
+body = {k: d[k] for k in fields}
+body["grant_type"] = "refresh_token"
+sys.stdout.write(urlencode(body))
+'
 }
 
-CLIENT_ID=$(extract_field client_id) || true
-CLIENT_SECRET=$(extract_field client_secret) || true
-REFRESH_TOKEN=$(extract_field refresh_token) || true
-
-for pair in "client_id:$CLIENT_ID" "client_secret:$CLIENT_SECRET" "refresh_token:$REFRESH_TOKEN"; do
-    if [[ -z "${pair#*:}" ]]; then
-        echo "ERROR: Missing '${pair%%:*}' in $CREDENTIALS_FILE"
-        exit 1
-    fi
-done
+grant_body > /dev/null || exit 1
 
 # --- Token refresh ---
 
 echo "Refreshing access token..."
 
-RESPONSE=$(curl -s -X POST https://oauth2.googleapis.com/token \
-    -d "client_id=$CLIENT_ID" \
-    -d "client_secret=$CLIENT_SECRET" \
-    -d "refresh_token=$REFRESH_TOKEN" \
-    -d "grant_type=refresh_token")
+RESPONSE=$(grant_body | curl -s -X POST https://oauth2.googleapis.com/token --data-binary @-)
 export RESPONSE
 
 # Check for error in response
@@ -101,13 +99,12 @@ echo "  Expires in: ${EXPIRES_IN}s"
 
 echo "Validating token with Drive API (files.list)..."
 
-NEW_TOKEN=$(python3 -c "
+# The token reaches curl as a config line on stdin, never as an argument.
+VALIDATE_RESPONSE=$(python3 -c '
 import json, os
-print(json.load(open(os.environ['CREDENTIALS_FILE']))['access_token'])")
-
-VALIDATE_RESPONSE=$(curl -s -o /dev/null -w "%{http_code}" \
-    "https://www.googleapis.com/drive/v3/files?pageSize=1" \
-    -H "Authorization: Bearer $NEW_TOKEN")
+print("header = \"Authorization: Bearer %s\"" % json.load(open(os.environ["CREDENTIALS_FILE"]))["access_token"])
+' | curl -s -o /dev/null -w "%{http_code}" -K - \
+    "https://www.googleapis.com/drive/v3/files?pageSize=1")
 
 if [[ "$VALIDATE_RESPONSE" == "200" ]]; then
     echo "Validation passed. Token is operational."
