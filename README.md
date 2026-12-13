@@ -12,6 +12,8 @@ Source tree (operational PAI)
 
 Updates flow downstream. Community contributions (pattern shares, friction reports) flow upstream through the Kwaai repo's issues and PRs.
 
+See [STORY.md](STORY.md) for where this seed came from: how the source tree grew, the stage it reached, and what it learned.
+
 ## The Kernel
 
 Two files compose the irreducible seed:
